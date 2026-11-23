@@ -3,59 +3,482 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#071329">
+  <meta name="theme-color" content="#060e1f">
   <meta name="description" content="XaxaClient — nowoczesny client do Minecrafta. Dołącz do gry w niebieskim stylu.">
   <title>XaxaClient — Twój świat. Twoja rozgrywka.</title>
-  <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="apple-touch-icon" href="favicon.svg">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    /* ── reset & tokens ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:        #060e1f;
+      --bg2:       #0b1628;
+      --surface:   #0f1e38;
+      --edge:      rgba(59,130,246,.18);
+      --edge-hi:   rgba(99,170,255,.35);
+      --blue:      #3b82f6;
+      --blue-hi:   #60a5fa;
+      --cyan:      #22d3ee;
+      --indigo:    #818cf8;
+      --text:      #e2eaf8;
+      --muted:     #7a90b4;
+      --mono:      'JetBrains Mono', monospace;
+      --sans:      'Inter', system-ui, sans-serif;
+    }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.6;
+    }
+    a { color: inherit; text-decoration: none; }
+    img { display: block; max-width: 100%; }
+
+    /* ── canvas bg ── */
+    #particles-canvas {
+      position: fixed; inset: 0; z-index: 0;
+      pointer-events: none; opacity: .45;
+    }
+
+    /* ── ambient glows ── */
+    .glow-blob {
+      position: fixed; border-radius: 50%;
+      filter: blur(120px); opacity: .18;
+      pointer-events: none; z-index: 0;
+    }
+    .glow-blob.left  { width: 600px; height: 600px; top: -100px; left: -200px; background: #1d4ed8; }
+    .glow-blob.right { width: 500px; height: 500px; top: 40%; right: -150px; background: #0e7490; }
+    .glow-blob.bot   { width: 400px; height: 400px; bottom: -100px; left: 30%; background: #3730a3; }
+
+    /* ── page shell ── */
+    .shell { position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; padding: 0 2rem; }
+
+    /* ── topbar ── */
+    .topbar {
+      position: sticky; top: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: .9rem 2.5rem;
+      background: rgba(6,14,31,.72);
+      backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--edge);
+    }
+    .brand {
+      display: flex; align-items: center; gap: .55rem;
+      font-weight: 700; font-size: 1.1rem; letter-spacing: -.01em;
+    }
+    .brand-logo { width: 28px; height: 28px; }
+    .brand-light { color: var(--blue-hi); }
+    .topbar nav { display: flex; align-items: center; gap: 1.5rem; }
+    .topbar nav a { font-size: .9rem; color: var(--muted); transition: color .2s; font-weight: 500; }
+    .topbar nav a:hover { color: var(--text); }
+    .nav-btn {
+      padding: .45rem 1.1rem;
+      background: var(--blue);
+      color: #fff; border-radius: 8px;
+      font-weight: 600; font-size: .85rem;
+      transition: background .2s, transform .15s;
+    }
+    .nav-btn:hover { background: var(--blue-hi); color: #fff; transform: translateY(-1px); }
+
+    /* ── hero ── */
+    .hero {
+      min-height: calc(100vh - 60px);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      gap: 4rem;
+      padding-top: 6rem;
+      padding-bottom: 4rem;
+    }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: .5rem;
+      font-family: var(--mono); font-size: .72rem; font-weight: 600;
+      color: var(--blue-hi); letter-spacing: .08em; margin-bottom: 1.2rem;
+    }
+    .eyebrow-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--cyan); box-shadow: 0 0 8px var(--cyan);
+      animation: pulse-dot 2s ease-in-out infinite;
+    }
+    @keyframes pulse-dot { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(.7)} }
+    .hero-copy h1 {
+      font-size: clamp(2.4rem, 5vw, 3.8rem);
+      font-weight: 900; line-height: 1.08;
+      letter-spacing: -.03em; margin-bottom: 1.2rem;
+    }
+    .hero-copy h1 em {
+      font-style: normal;
+      background: linear-gradient(135deg, var(--blue-hi) 0%, var(--cyan) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero-desc { color: var(--muted); max-width: 46ch; font-size: 1.05rem; margin-bottom: 2rem; line-height: 1.7; }
+    .hero-actions { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 2rem; }
+    .btn {
+      display: inline-flex; align-items: center; gap: .4rem;
+      padding: .75rem 1.6rem; border-radius: 10px;
+      font-weight: 700; font-size: .9rem; transition: all .2s;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--blue) 0%, #2563eb 100%);
+      color: #fff; box-shadow: 0 4px 24px rgba(59,130,246,.35);
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(59,130,246,.5); }
+    .btn-ghost {
+      background: transparent; color: var(--muted);
+      border: 1px solid var(--edge);
+    }
+    .btn-ghost:hover { border-color: var(--edge-hi); color: var(--text); }
+    .hero-proof {
+      font-family: var(--mono); font-size: .72rem; color: var(--muted);
+      display: flex; align-items: center; gap: .6rem;
+    }
+    .proof-stars { color: var(--blue-hi); letter-spacing: .15em; }
+
+    /* ── hero visual ── */
+    .hero-visual {
+      position: relative;
+      display: flex; align-items: center; justify-content: center;
+      height: 440px;
+    }
+    .vring {
+      position: absolute; border-radius: 50%; border: 1px solid var(--edge);
+      animation: spin-ring linear infinite;
+    }
+    .vring:nth-child(1) { width: 320px; height: 320px; animation-duration: 18s; }
+    .vring:nth-child(2) { width: 420px; height: 420px; animation-duration: 28s; animation-direction: reverse; border-style: dashed; opacity: .5; }
+    @keyframes spin-ring { to { transform: rotate(360deg); } }
+    .vglow {
+      position: absolute; width: 240px; height: 240px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(59,130,246,.22) 0%, transparent 70%);
+      animation: breathe 4s ease-in-out infinite;
+    }
+    @keyframes breathe { 0%,100%{transform:scale(1);opacity:.6} 50%{transform:scale(1.12);opacity:1} }
+    .logo-tile {
+      position: relative; z-index: 2;
+      width: 180px; height: 180px;
+      background: var(--surface);
+      border: 1px solid var(--edge-hi);
+      border-radius: 24px;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: .6rem;
+      box-shadow: 0 0 60px rgba(59,130,246,.2), inset 0 1px 0 rgba(255,255,255,.06);
+    }
+    .logo-tile img { width: 80px; height: 80px; }
+    .tile-label {
+      font-family: var(--mono); font-size: .62rem; color: var(--blue-hi); letter-spacing: .1em;
+      position: absolute; top: 12px;
+    }
+    .tile-caption {
+      font-family: var(--mono); font-size: .58rem; color: var(--muted); letter-spacing: .08em;
+      position: absolute; bottom: 12px;
+    }
+    .float-chip {
+      position: absolute; z-index: 3;
+      background: var(--surface); border: 1px solid var(--edge);
+      border-radius: 12px; padding: .55rem .85rem;
+      display: flex; align-items: center; gap: .6rem;
+      box-shadow: 0 8px 32px rgba(0,0,0,.4);
+      backdrop-filter: blur(8px);
+    }
+    .float-chip.top    { top: 40px; right: 10px; animation: float-a 5s ease-in-out infinite; }
+    .float-chip.bottom { bottom: 50px; left: 10px; animation: float-b 6s ease-in-out infinite; }
+    @keyframes float-a { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+    @keyframes float-b { 0%,100%{transform:translateY(0)} 50%{transform:translateY(8px)} }
+    .float-chip small { display: block; font-size: .6rem; color: var(--muted); font-family: var(--mono); letter-spacing: .05em; }
+    .float-chip strong { display: block; font-size: .78rem; font-weight: 700; }
+    .chip-icon { font-size: 1.1rem; color: var(--cyan); }
+    .live-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #22c55e; box-shadow: 0 0 8px #22c55e;
+      animation: pulse-dot 1.5s ease-in-out infinite;
+    }
+    .scroll-hint {
+      position: absolute; bottom: 2rem; left: 50%;
+      transform: translateX(-50%);
+      font-family: var(--mono); font-size: .62rem; letter-spacing: .1em; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: .4rem;
+    }
+    .scroll-hint span {
+      width: 1px; height: 40px;
+      background: linear-gradient(to bottom, var(--blue-hi), transparent);
+      animation: scroll-line 2s ease-in-out infinite;
+    }
+    @keyframes scroll-line { 0%{opacity:0;transform:scaleY(0);transform-origin:top} 50%{opacity:1;transform:scaleY(1)} 100%{opacity:0} }
+
+    /* ── section heading ── */
+    .section-heading { text-align: center; margin-bottom: 3.5rem; }
+    .section-heading h2 {
+      font-size: clamp(1.8rem, 3.5vw, 2.8rem);
+      font-weight: 800; letter-spacing: -.025em; line-height: 1.15; margin-bottom: .7rem;
+    }
+    .section-heading h2 em {
+      font-style: normal;
+      background: linear-gradient(135deg, var(--blue-hi), var(--cyan));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .section-heading p { color: var(--muted); max-width: 50ch; margin: 0 auto; }
+
+    /* ── features ── */
+    .features { padding: 7rem 0; }
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.5rem;
+    }
+    .feature-card {
+      background: var(--surface);
+      border: 1px solid var(--edge);
+      border-radius: 20px;
+      padding: 2rem 1.8rem;
+      position: relative; overflow: hidden;
+      transition: border-color .25s, transform .25s, box-shadow .25s;
+    }
+    .feature-card::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: radial-gradient(circle at 20% 20%, rgba(59,130,246,.07), transparent 60%);
+      pointer-events: none;
+    }
+    .feature-card:hover {
+      border-color: var(--edge-hi);
+      transform: translateY(-4px);
+      box-shadow: 0 16px 48px rgba(59,130,246,.12);
+    }
+    .feat-icon {
+      width: 44px; height: 44px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.3rem; margin-bottom: 1.2rem;
+    }
+    .feat-icon.blue   { background: rgba(59,130,246,.15); color: var(--blue-hi); }
+    .feat-icon.cyan   { background: rgba(34,211,238,.12); color: var(--cyan); }
+    .feat-icon.indigo { background: rgba(129,140,248,.12); color: var(--indigo); }
+    .feature-card h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: .5rem; }
+    .feature-card p  { font-size: .88rem; color: var(--muted); line-height: 1.65; }
+    .feat-num {
+      position: absolute; top: 1.4rem; right: 1.6rem;
+      font-family: var(--mono); font-size: .62rem; color: var(--edge-hi); letter-spacing: .06em;
+    }
+
+    /* ── stats bar ── */
+    .stats-bar {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 1px; background: var(--edge);
+      border: 1px solid var(--edge); border-radius: 20px;
+      overflow: hidden; margin: 0 0 7rem;
+    }
+    .stat {
+      background: var(--surface);
+      padding: 2rem; text-align: center;
+    }
+    .stat-num {
+      font-size: 2.4rem; font-weight: 900; letter-spacing: -.03em;
+      background: linear-gradient(135deg, var(--blue-hi), var(--cyan));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      display: block;
+    }
+    .stat-label { font-size: .78rem; color: var(--muted); margin-top: .3rem; font-family: var(--mono); letter-spacing: .05em; }
+
+    /* ── download ── */
+    .download { padding: 5rem 0 8rem; }
+    .download-card {
+      position: relative; overflow: hidden;
+      background: linear-gradient(135deg, var(--surface) 0%, rgba(15,30,56,.8) 100%);
+      border: 1px solid var(--edge-hi);
+      border-radius: 28px;
+      padding: 4rem;
+      display: flex; align-items: center; justify-content: space-between; gap: 2rem;
+      box-shadow: 0 0 80px rgba(59,130,246,.1);
+    }
+    .download-card::before {
+      content: '';
+      position: absolute; top: -80px; right: -80px;
+      width: 320px; height: 320px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(59,130,246,.15) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .download-copy h2 {
+      font-size: 2.2rem; font-weight: 900;
+      letter-spacing: -.025em; margin-bottom: .6rem;
+    }
+    .download-copy p { color: var(--muted); max-width: 44ch; }
+    .btn-download {
+      background: linear-gradient(135deg, var(--blue) 0%, #2563eb 100%);
+      color: #fff; white-space: nowrap;
+      padding: 1rem 2.2rem; font-size: 1rem;
+      box-shadow: 0 4px 32px rgba(59,130,246,.4);
+      flex-shrink: 0;
+    }
+    .btn-download:hover { transform: translateY(-2px); box-shadow: 0 8px 48px rgba(59,130,246,.55); }
+
+    /* ── footer ── */
+    .footer {
+      border-top: 1px solid var(--edge);
+      padding: 1.8rem 2.5rem;
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: .82rem; color: var(--muted);
+    }
+    .footer-top { font-family: var(--mono); font-size: .72rem; letter-spacing: .05em; transition: color .2s; }
+    .footer-top:hover { color: var(--text); }
+
+    /* ── VPN overlay ── */
+    #vpn-overlay {
+      display: none;
+      position: fixed; inset: 0; z-index: 9999;
+      background: rgba(4,8,20,.96);
+      backdrop-filter: blur(24px);
+      align-items: center; justify-content: center;
+      flex-direction: column; text-align: center;
+      padding: 2rem;
+    }
+    #vpn-overlay.active { display: flex; }
+    .vpn-box {
+      background: var(--surface);
+      border: 1px solid rgba(239,68,68,.3);
+      border-radius: 24px;
+      padding: 3rem 3.5rem;
+      max-width: 480px; width: 100%;
+      box-shadow: 0 0 80px rgba(239,68,68,.12);
+      position: relative; overflow: hidden;
+    }
+    .vpn-box::before {
+      content: '';
+      position: absolute; top: -60px; left: 50%; transform: translateX(-50%);
+      width: 240px; height: 240px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(239,68,68,.1) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .vpn-icon {
+      font-size: 3rem; margin-bottom: 1.2rem;
+      display: block; animation: shake .5s ease-in-out .3s both;
+    }
+    @keyframes shake {
+      0%,100%{transform:translateX(0)} 20%{transform:translateX(-8px)} 40%{transform:translateX(8px)} 60%{transform:translateX(-5px)} 80%{transform:translateX(5px)}
+    }
+    .vpn-box h2 {
+      font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; margin-bottom: .5rem;
+      color: #f87171;
+    }
+    .vpn-tag {
+      display: inline-block;
+      font-family: var(--mono); font-size: .65rem; letter-spacing: .08em;
+      color: #f87171; background: rgba(239,68,68,.12);
+      border: 1px solid rgba(239,68,68,.2);
+      border-radius: 6px; padding: .2rem .6rem; margin-bottom: 1rem;
+    }
+    .vpn-box p { color: var(--muted); line-height: 1.7; font-size: .95rem; margin-bottom: 1.5rem; }
+    .vpn-box p strong { color: var(--text); }
+    .vpn-steps {
+      text-align: left; list-style: none;
+      background: rgba(0,0,0,.2); border-radius: 12px;
+      padding: 1.2rem 1.4rem; margin-bottom: 1.8rem;
+    }
+    .vpn-steps li {
+      display: flex; align-items: flex-start; gap: .7rem;
+      font-size: .85rem; color: var(--muted); padding: .35rem 0;
+    }
+    .vpn-steps li:not(:last-child) { border-bottom: 1px solid rgba(255,255,255,.04); }
+    .step-num {
+      width: 20px; height: 20px; border-radius: 50%;
+      background: rgba(239,68,68,.15); color: #f87171;
+      font-family: var(--mono); font-size: .62rem; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; margin-top: .1rem;
+    }
+    .btn-reload {
+      width: 100%; padding: .85rem;
+      background: linear-gradient(135deg, #dc2626, #b91c1c);
+      color: #fff; border: none; border-radius: 12px;
+      font-family: var(--sans); font-weight: 700; font-size: .95rem;
+      cursor: pointer; transition: all .2s;
+      box-shadow: 0 4px 20px rgba(220,38,38,.3);
+    }
+    .btn-reload:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(220,38,38,.4); }
+
+    /* ── loading overlay ── */
+    #loading-overlay {
+      position: fixed; inset: 0; z-index: 9998;
+      background: var(--bg);
+      display: flex; align-items: center; justify-content: center;
+      transition: opacity .4s;
+    }
+    #loading-overlay.hidden { opacity: 0; pointer-events: none; }
+    .loader-ring {
+      width: 40px; height: 40px;
+      border: 3px solid var(--edge);
+      border-top-color: var(--blue);
+      border-radius: 50%;
+      animation: spin-ring .7s linear infinite;
+    }
+
+    /* ── responsive ── */
+    @media (max-width: 860px) {
+      .hero { grid-template-columns: 1fr; padding-top: 3rem; }
+      .hero-visual { height: 300px; }
+      .feature-grid { grid-template-columns: 1fr; }
+      .stats-bar { grid-template-columns: 1fr; }
+      .download-card { flex-direction: column; text-align: center; }
+      .vpn-box { padding: 2rem 1.5rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
 </head>
 <body>
-  <div class="background-glow glow-left" aria-hidden="true"></div>
-  <div class="background-glow glow-right" aria-hidden="true"></div>
-  <header class="topbar">
-    <a class="brand" href="#home" aria-label="XaxaClient — strona główna">
-      <img src="logo.svg" alt="" class="brand-logo">
-      <span>xaxa<span class="brand-light">client</span></span>
-    </a>
-    <nav aria-label="Nawigacja główna">
-      <a href="#features">Funkcje</a>
-      <a href="#download" class="nav-button">Pobierz <span aria-hidden="true">↗</span></a>
-    </nav>
-  </header>
-  <main id="home">
-    <section class="hero page-shell">
-      <div class="hero-copy">
-        <p class="eyebrow"><span class="eyebrow-dot"></span> TWÓJ NOWY SPOSÓB NA MINECRAFTA</p>
-        <h1>Twój świat.<br><span>Twoja rozgrywka.</span></h1>
-        <p class="hero-description">Lekki, przejrzysty i dopracowany client stworzony po to, aby oddać Ci pełną kontrolę nad grą.</p>
-        <div class="hero-actions">
-          <a class="button button-primary" href="#download">Zacznij grać <span aria-hidden="true">↓</span></a>
-          <a class="button button-quiet" href="#features">Poznaj XaxaClient <span aria-hidden="true">→</span></a>
-        </div>
-        <div class="hero-proof"><span class="proof-stars" aria-hidden="true">✦ ✦ ✦</span><span>Prosto. Płynnie. Po Twojemu.</span></div>
-      </div>
-      <div class="hero-visual" aria-label="Logo XaxaClient w niebieskiej oprawie">
-        <div class="visual-ring ring-one"></div><div class="visual-ring ring-two"></div>
-        <div class="visual-glow"></div>
-        <div class="logo-tile"><span class="tile-label"><i></i> XAXACLIENT</span><img src="logo.svg" alt="Logo XaxaClient"><span class="tile-caption">GOTOWY DO GRY <b>✦</b></span></div>
-        <div class="float-chip chip-top"><span class="chip-icon">✧</span><span><small>STWORZONY DLA</small><strong>Twojej rozgrywki</strong></span></div>
-        <div class="float-chip chip-bottom"><span class="live-dot"></span><span><small>TWÓJ ŚWIAT</small><strong>Czeka na Ciebie</strong></span></div>
-      </div>
-      <a class="scroll-hint" href="#features" aria-label="Przewiń do funkcji"><span></span> PRZEWIŃ NIŻEJ</a>
-    </section>
-    <section class="features page-shell" id="features">
-      <div class="section-heading"><p class="eyebrow"><span class="eyebrow-dot"></span> PO CO XAXACLIENT</p><h2>Wszystko, czego potrzebujesz.<br><span>Niczego więcej.</span></h2><p>Skup się na przygodzie. Reszta ma po prostu działać.</p></div>
-      <div class="feature-grid">
-        <article class="feature-card"><span class="feature-number">01</span><span class="feature-icon icon-blue">⌁</span><h3>Skupienie na grze</h3><p>Przejrzysty interfejs nie odciąga uwagi i pozwala skupić się na tym, co najważniejsze.</p></article>
-        <article class="feature-card"><span class="feature-number">02</span><span class="feature-icon icon-cyan">◈</span><h3>Prosto i wygodnie</h3><p>Wszystko pod ręką — bez błądzenia po skomplikowanych menu i zbędnych ustawień.</p></article>
-        <article class="feature-card"><span class="feature-number">03</span><span class="feature-icon icon-indigo">✦</span><h3>Styl XaxaClient</h3><p>Wyrazisty, niebieski wygląd zaprojektowany z myślą o Twojej rozgrywce.</p></article>
-      </div>
-    </section>
-    <section class="download page-shell" id="download">
-      <div class="download-card"><div class="download-decoration" aria-hidden="true"></div><div class="download-copy"><p class="eyebrow"><span class="eyebrow-dot"></span> TWOJA PRZYGODA ZACZYNA SIĘ TUTAJ</p><h2>Wskakuj do gry.</h2><p>Pobierz XaxaClient i ruszaj po swoje kolejne wspomnienia.</p></div><a class="button button-download" href="https://github.com/kobywatel/XaxaClient/releases/tag/Beta" target="_blank" rel="noopener noreferrer">Pobierz XaxaClient <span aria-hidden="true">↗</span></a></div>
-    </section>
-  </main>
-  <footer class="page-shell footer"><a class="brand" href="#home" aria-label="Wróć na początek"><img src="logo.svg" alt="" class="brand-logo"><span>xaxa<span class="brand-light">client</span></span></a><p>© 2026 XaxaClient</p><a class="footer-top" href="#home">Na górę ↑</a></footer>
-</body>
-</html>
+
+<!-- loading -->
+<div id="loading-overlay"><div class="loader-ring"></div></div>
+
+<!-- vpn overlay -->
+<div id="vpn-overlay" role="alertdialog" aria-modal="true" aria-labelledby="vpn-title">
+  <div class="vpn-box">
+    <span class="vpn-icon" aria-hidden="true">🛡️</span>
+    <span class="vpn-tag">ANTI-VPN</span>
+    <h2 id="vpn-title">Wykryto VPN lub Proxy</h2>
+    <p>Wykrylismy, że używasz <strong>VPN, Proxy lub sieci Tor</strong>. XaxaClient wymaga bezpośredniego połączenia z siecią.</p>
+    <ul class="vpn-steps">
+      <li><span class="step-num">1</span><span>Wyłącz swój VPN lub aplikację Proxy</span></li>
+      <li><span class="step-num">2</span><span>Upewnij się, że Tor Browser jest zamknięty</span></li>
+      <li><span class="step-num">3</span><span>Odśwież stronę i wejdź ponownie</span></li>
+    </ul>
+    <button class="btn-reload" onclick="location.reload()">Odświeżam — spróbuj ponownie</button>
+  </div>
+</div>
+
+<!-- glows -->
+<div class="glow-blob left" aria-hidden="true"></div>
+<div class="glow-blob right" aria-hidden="true"></div>
+<div class="glow-blob bot" aria-hidden="true"></div>
+<canvas id="particles-canvas" aria-hidden="true"></canvas>
+
+<header class="topbar">
+  <a class="brand" href="#home" aria-label="XaxaClient — strona główna">
+    <svg class="brand-logo" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect width="32" height="32" rx="8" fill="url(#lg)"/>
+      <path d="M8 16l8-8 8 8-8 8z" fill="rgba(255,255,255,.85)"/>
+      <defs><linearGradient id="lg" x1="0" y1="0" x2="32" y2="32"><stop stop-color="#1d4ed8"/><stop offset="1" stop-color="#0e7490"/></linearGradient></defs>
+    </svg>
+    <span>xaxa<span class="brand-light">client</span></span>
+  </a>
+  <nav aria-label="Nawigacja główna">
+    <a href="#features">Funkcje</a>
+    <a href="#download" class="nav-btn btn">Pobierz ↗</a>
+  </nav>
+</header>
+
+<main id="home">
+  <!-- HERO -->
+  <section class="hero shell">
+    <div class="hero-copy">
+      <p class="eyebrow"><span class="eyebrow-dot"></span> TWÓJ NOWY SPOSÓB NA MINECRAFTA</p>
+      <h1>Twój świat.<br><em>Twoja rozgrywka.</em></h1>
+      <p class="hero-desc">Lekki, przejrzysty i dopracowany client stworzony po to, aby oddać Ci pełną kontrolę nad grą.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#download">Zacznij grać ↓
